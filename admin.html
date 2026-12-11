@@ -491,15 +491,10 @@
                 return;
             }
 
-            let teksWA = `🚨 *INFO ORDERAN BARU - MOBIL ONLINE* 🚨\n\n`;
-            menungguList.forEach((o, idx) => {
-                teksWA += `*${idx + 1}. ${o.tipe || 'Sekali Jalan'}*\n`;
-                teksWA += `📍 Jemput: ${o.jemput}\n`;
-                teksWA += `🏁 Tujuan: ${o.tujuan}\n`;
-                teksWA += `⏰ Waktu: ${o.waktuJemput || 'Sekarang'}\n`;
-                teksWA += `💰 Tarif: *Rp ${Number(o.tarif).toLocaleString('id-ID')}*\n\n`;
-            });
-            teksWA += `Silakan buka Bursa Orderan untuk mengambil:\n${window.linkDriver}`;
+            let teksWA = `🚨 *ORDERAN MASUK - MOBIL ONLINE* 🚨\n`;
+            teksWA += `⚡ *SIAPA CEPAT DIA DAPAT!*\n\n`;
+            teksWA += `📍 *AREA :* \n\n`;
+            teksWA += `Cek detail & ambil langsung di bursa:\n${window.linkDriver}`;
             window.open(`https://wa.me/?text=${encodeURIComponent(teksWA)}`, '_blank');
         };
 
