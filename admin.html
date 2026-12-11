@@ -56,6 +56,12 @@
                     <input type="tel" id="boxNoWaPelanggan" class="w-full bg-green-50/50 border border-green-300 rounded-lg p-2.5 text-sm font-bold text-gray-800 outline-none focus:border-green-500" placeholder="Salin & tempel nomor WA pelanggan di sini...">
                 </div>
 
+                <!-- Notifikasi Status Paste -->
+                <div id="notifAdmin" class="hidden mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2">
+                    <i id="notifAdminIcon" class="fas fa-info-circle"></i>
+                    <span id="notifAdminText">-</span>
+                </div>
+
                 <button onclick="prosesTeks()" class="w-full mt-3 bg-blue-600 text-white font-bold py-3 rounded-lg shadow hover:bg-blue-700 active:scale-95 transition">
                     <i class="fas fa-cloud-upload-alt"></i> TEMPEL KE PAPAN PENGUMUMAN
                 </button>
@@ -293,38 +299,74 @@
                 .replace(/'/g, "&#039;");
         }
 
+        let timerNotifAdmin = null;
+        function tampilkanNotifAdmin(pesan, tipe = 'error') {
+            const box = document.getElementById('notifAdmin');
+            const icon = document.getElementById('notifAdminIcon');
+            const text = document.getElementById('notifAdminText');
+            if (!box) return;
+
+            text.innerText = pesan;
+            if (tipe === 'sukses') {
+                box.className = "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-green-100 text-green-800 border border-green-300";
+                icon.className = "fas fa-check-circle text-green-600 text-sm";
+            } else {
+                box.className = "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-red-100 text-red-800 border border-red-300";
+                icon.className = "fas fa-exclamation-triangle text-red-600 text-sm";
+            }
+            box.classList.remove('hidden');
+            clearTimeout(timerNotifAdmin);
+            timerNotifAdmin = setTimeout(() => { box.classList.add('hidden'); }, 4500);
+        }
+
         window.prosesTeks = function() {
-            let teks = document.getElementById('boxPaste').value;
+            let teks = document.getElementById('boxPaste').value.trim();
             let inputNoWA = document.getElementById('boxNoWaPelanggan').value.replace(/[^0-9]/g, '').trim();
 
+            if (!teks) {
+                tampilkanNotifAdmin("Kotak pesan masih kosong! Silakan paste pesanan dari WA dulu.");
+                return;
+            }
+
             try {
-                let jemput = teks.match(/\*Jemput:\*\s*(.*)/i)[1];
-                let tujuan = teks.match(/\*Tujuan:\*\s*(.*)/i)[1];
-                let jarak = teks.match(/\*Jarak:\*\s*(.*)\s*KM/i)[1];
-                let tarifKotor = teks.match(/\*Tarif:\*\s*\*?Rp\s*([0-9.,]+)\*?/i)[1];
+                // Mendukung teks dengan tanda bintang (*Jemput:*) maupun tanpa bintang (Jemput:) setelah di-copy dari WA
+                let matchJemput = teks.match(/\*?Jemput:\*?\s*(.*)/i);
+                let matchTujuan = teks.match(/\*?Tujuan:\*?\s*(.*)/i);
+                let matchJarak = teks.match(/\*?Jarak:\*?\s*([0-9.,]+)\s*KM/i);
+                let matchTarif = teks.match(/\*?Tarif:\*?\s*\*?Rp\s*([0-9.,]+)\*?/i);
+
+                if (!matchJemput || !matchTujuan || !matchTarif) {
+                    tampilkanNotifAdmin("Format tidak terbaca! Pastikan ada baris Jemput, Tujuan, dan Tarif.");
+                    return;
+                }
+
+                let jemput = matchJemput[1].replace(/\*/g, '').trim();
+                let tujuan = matchTujuan[1].replace(/\*/g, '').trim();
+                let jarak = matchJarak ? matchJarak[1].replace(/\*/g, '').trim() : "-";
+                let tarifKotor = matchTarif[1].replace(/\*/g, '');
                 let tarifAngka = tarifKotor.replace(/[.,]/g, '').trim();
 
-                let matchTipe = teks.match(/\*Tipe:\*\s*(.*)/i);
-                let matchWaktuJemput = teks.match(/\*Waktu Jemput:\*\s*(.*)/i);
-                let matchJadwalPulang = teks.match(/\*Jadwal Pulang:\*\s*(.*)/i);
-                let matchPenumpang = teks.match(/\*Penumpang:\*\s*(.*)/i);
-                let matchCatatan = teks.match(/\*Catatan:\*\s*([\s\S]*?)(?:\n\s*\n\s*Mohon|\nMohon|$)/i);
+                let matchTipe = teks.match(/\*?Tipe:\*?\s*(.*)/i);
+                let matchWaktuJemput = teks.match(/\*?Waktu Jemput:\*?\s*(.*)/i);
+                let matchJadwalPulang = teks.match(/\*?Jadwal Pulang:\*?\s*(.*)/i);
+                let matchPenumpang = teks.match(/\*?Penumpang:\*?\s*(.*)/i);
+                let matchCatatan = teks.match(/\*?Catatan:\*?\s*([\s\S]*?)(?:\n\s*\n\s*Mohon|\nMohon|$)/i);
 
                 let deteksiNoHeader = teks.match(/(?:\+?62|0)8[1-9][0-9\-\s]{7,13}/);
                 let noWaPelanggan = inputNoWA || (deteksiNoHeader ? deteksiNoHeader[0].replace(/[^0-9]/g, '') : "");
 
-                let tipe = matchTipe ? matchTipe[1].trim() : "Sekali Jalan";
-                let waktuJemput = matchWaktuJemput ? matchWaktuJemput[1].trim() : "Sekarang (Langsung Jemput)";
-                let jadwalPulang = matchJadwalPulang ? matchJadwalPulang[1].trim() : "";
-                let penumpang = matchPenumpang ? matchPenumpang[1].trim() : "-";
-                let catatan = matchCatatan ? matchCatatan[1].trim() : "-";
+                let tipe = matchTipe ? matchTipe[1].replace(/\*/g, '').trim() : "Sekali Jalan";
+                let waktuJemput = matchWaktuJemput ? matchWaktuJemput[1].replace(/\*/g, '').trim() : "Sekarang (Langsung Jemput)";
+                let jadwalPulang = matchJadwalPulang ? matchJadwalPulang[1].replace(/\*/g, '').trim() : "";
+                let penumpang = matchPenumpang ? matchPenumpang[1].replace(/\*/g, '').trim() : "-";
+                let catatan = matchCatatan ? matchCatatan[1].replace(/\*/g, '').trim() : "-";
 
                 const orderRef = push(ref(db, 'orderan_aktif'));
                 set(orderRef, {
                     tipe: tipe,
-                    jemput: jemput.trim(),
-                    tujuan: tujuan.trim(),
-                    jarak: jarak.trim(),
+                    jemput: jemput,
+                    tujuan: tujuan,
+                    jarak: jarak,
                     tarif: tarifAngka,
                     waktuJemput: waktuJemput,
                     jadwalPulang: jadwalPulang,
@@ -336,44 +378,14 @@
                 }).then(() => {
                     document.getElementById('boxPaste').value = ""; 
                     document.getElementById('boxNoWaPelanggan').value = ""; 
-                }).catch((error) => { console.error("Gagal menyimpan orderan:", error); });
-            } catch (error) { console.error("Format teks tidak terbaca:", error); }
-        };
-
-        window.bagikanKeGrup = function() {
-            let teksGrup = `🚨 *ADA ORDERAN BARU, CEK SEKARANG!* 🚨\n\nKlik link di bawah ini:\n👇👇👇\n${window.linkDriver}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(teksGrup)}`, '_blank');
-        };
-
-        window.hapusOrderan = function(id) {
-            if(confirm("Tarik orderan ini secara manual dari sistem?")) remove(ref(db, 'orderan_aktif/' + id));
-        };
-        
-        window.hapusLaporan = function(id) {
-            if(confirm("Hapus data laporan ini? Total keuangan akan otomatis berkurang.")) remove(ref(db, 'laporan_selesai/' + id));
-        };
-
-        window.tugaskanOrderan = function(idOrder) {
-            let selectEl = document.getElementById('selDrv_' + idOrder);
-            let targetNama = selectEl.value;
-            
-            if(!targetNama) {
-                alert("Silakan pilih nama driver dari kotak pilihan terlebih dahulu!");
-                return;
-            }
-
-            if(confirm("Yakin ingin memberikan orderan ini kepada " + targetNama + "?\n\nLayar HP " + targetNama + " akan otomatis terkunci ke orderan ini, dan orderan akan ditandai SUDAH DIAMBIL di layar driver lain.")) {
-                
-                let targetDriver = Object.values(globalDataDriver).find(d => d.namaLengkap === targetNama);
-                if (!targetDriver) { alert("Data driver tidak ditemukan."); return; }
-                
-                update(ref(db, 'orderan_aktif/' + idOrder), {
-                    status: 'ditugaskan',
-                    pemenang: targetDriver.namaLengkap,
-                    pemenangInisial: targetDriver.inisial || targetDriver.namaLengkap
-                }).then(() => {
-                    alert("✅ SUKSES!\nOrderan telah ditugaskan ke " + (targetDriver.inisial || targetDriver.namaLengkap) + ".");
+                    tampilkanNotifAdmin("✅ Orderan berhasil ditempel ke papan pengumuman!", "sukses");
+                }).catch((error) => { 
+                    console.error("Gagal menyimpan orderan:", error);
+                    tampilkanNotifAdmin("Gagal menyimpan ke database: " + error.message);
                 });
+            } catch (error) { 
+                console.error("Format teks tidak terbaca:", error);
+                tampilkanNotifAdmin("Terjadi kesalahan saat membaca teks pesanan.");
             }
         };
 
