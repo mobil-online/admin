@@ -239,6 +239,21 @@
             </div>
         </div>
 
+        <!-- Modal Konfirmasi Hapus / Batal (Pengganti confirm() browser) -->
+        <div id="modalKonfirmasiAdmin" class="hidden fixed inset-0 bg-gray-900/80 z-[100] flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl w-full max-w-xs p-5 text-center shadow-2xl">
+                <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <h3 id="judulModalAdmin" class="font-black text-base text-gray-800">Konfirmasi</h3>
+                <p id="pesanModalAdmin" class="text-xs text-gray-500 mt-1 mb-5 leading-relaxed">Yakin ingin melanjutkan?</p>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="tutupModalAdmin()" class="py-2.5 rounded-xl bg-gray-100 text-gray-700 font-bold text-xs hover:bg-gray-200 transition">Batal</button>
+                    <button type="button" id="btnEksekusiModalAdmin" class="py-2.5 rounded-xl bg-red-600 text-white font-bold text-xs hover:bg-red-700 shadow transition">Ya, Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <!-- KODE FIREBASE -->
@@ -390,16 +405,115 @@
         };
 
         window.batalTugaskan = function(idOrder) {
-            if(confirm("Yakin ingin membatalkan penugasan ini?\n\nOrderan akan kembali ke status 'Menunggu Driver' di bursa agar bisa diambil driver lain.")) {
-                update(ref(db, 'orderan_aktif/' + idOrder), {
-                    status: 'menunggu',
-                    pemenang: null,
-                    pemenangInisial: null
-                }).then(() => {
-                    alert("Penugasan dibatalkan. Orderan kembali ke bursa umum.");
-                });
+            bukaModalAdmin(
+                "Batalkan Penugasan?",
+                "Orderan akan dikembalikan ke bursa 'Menunggu Driver' agar bisa diambil driver lain.",
+                () => {
+                    update(ref(db, 'orderan_aktif/' + idOrder), {
+                        status: 'menunggu',
+                        pemenang: null,
+                        pemenangInisial: null
+                    }).then(() => {
+                        tampilkanNotifAdmin("Penugasan dibatalkan. Orderan kembali ke bursa.", "sukses");
+                    });
+                }
+            );
+        };
+
+        let aksiModalTerpending = null;
+        window.bukaModalAdmin = function(judul, pesan, callback) {
+            document.getElementById('judulModalAdmin').innerText = judul;
+            document.getElementById('pesanModalAdmin').innerText = pesan;
+            aksiModalTerpending = callback;
+            document.getElementById('modalKonfirmasiAdmin').classList.remove('hidden');
+        };
+
+        window.tutupModalAdmin = function() {
+            document.getElementById('modalKonfirmasiAdmin').classList.add('hidden');
+            aksiModalTerpending = null;
+        };
+
+        document.getElementById('btnEksekusiModalAdmin').onclick = function() {
+            if (typeof aksiModalTerpending === 'function') {
+                aksiModalTerpending();
             }
-        }
+            window.tutupModalAdmin();
+        };
+
+        window.hapusOrderan = function(idOrder) {
+            bukaModalAdmin(
+                "Tarik / Hapus Orderan?",
+                "Orderan ini akan dihapus permanen dari papan pengumuman dan bursa driver.",
+                () => {
+                    remove(ref(db, 'orderan_aktif/' + idOrder)).then(() => {
+                        tampilkanNotifAdmin("Orderan berhasil ditarik & dihapus.", "sukses");
+                    }).catch((err) => {
+                        tampilkanNotifAdmin("Gagal menghapus orderan: " + err.message);
+                    });
+                }
+            );
+        };
+
+        window.tugaskanOrderan = function(idOrder) {
+            const selectEl = document.getElementById('selDrv_' + idOrder);
+            if (!selectEl || !selectEl.value) {
+                tampilkanNotifAdmin("Silakan pilih nama driver terlebih dahulu pada dropdown!");
+                return;
+            }
+            const namaPemenang = selectEl.value;
+            let inisialPemenang = namaPemenang;
+            if (globalDataDriver) {
+                const drvObj = Object.values(globalDataDriver).find(d => d.namaLengkap === namaPemenang);
+                if (drvObj && drvObj.inisial) {
+                    inisialPemenang = drvObj.inisial;
+                }
+            }
+
+            update(ref(db, 'orderan_aktif/' + idOrder), {
+                status: 'ditugaskan',
+                pemenang: namaPemenang,
+                pemenangInisial: inisialPemenang
+            }).then(() => {
+                tampilkanNotifAdmin(`Orderan berhasil diberikan ke ${inisialPemenang}!`, "sukses");
+            }).catch((err) => {
+                tampilkanNotifAdmin("Gagal memberikan orderan: " + err.message);
+            });
+        };
+
+        window.bagikanKeGrup = function() {
+            if (!globalDataOrderan) {
+                tampilkanNotifAdmin("Belum ada orderan aktif untuk dibagikan ke grup!");
+                return;
+            }
+            const menungguList = Object.values(globalDataOrderan).filter(o => o.status === 'menunggu');
+            if (menungguList.length === 0) {
+                tampilkanNotifAdmin("Tidak ada orderan berstatus 'Menunggu Driver' saat ini.");
+                return;
+            }
+
+            let teksWA = `🚨 *INFO ORDERAN BARU - MOBIL ONLINE* 🚨\n\n`;
+            menungguList.forEach((o, idx) => {
+                teksWA += `*${idx + 1}. ${o.tipe || 'Sekali Jalan'}*\n`;
+                teksWA += `📍 Jemput: ${o.jemput}\n`;
+                teksWA += `🏁 Tujuan: ${o.tujuan}\n`;
+                teksWA += `⏰ Waktu: ${o.waktuJemput || 'Sekarang'}\n`;
+                teksWA += `💰 Tarif: *Rp ${Number(o.tarif).toLocaleString('id-ID')}*\n\n`;
+            });
+            teksWA += `Silakan buka Bursa Orderan untuk mengambil:\n${window.linkDriver}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(teksWA)}`, '_blank');
+        };
+
+        window.hapusLaporan = function(idLaporan) {
+            bukaModalAdmin(
+                "Hapus Riwayat Laporan?",
+                "Data transaksi ini akan dihapus permanen dari laporan keuangan.",
+                () => {
+                    remove(ref(db, 'laporan_selesai/' + idLaporan)).then(() => {
+                        tampilkanNotifAdmin("Riwayat laporan dihapus.", "sukses");
+                    });
+                }
+            );
+        };
 
         window.renderPapanOrderan = function() {
             const data = globalDataOrderan;
