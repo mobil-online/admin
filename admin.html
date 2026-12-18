@@ -47,7 +47,7 @@
                 <label class="text-xs text-gray-500 font-bold uppercase mb-2 block"><i class="fas fa-paste text-blue-500"></i> 1. Paste Pesan Pelanggan</label>
                 <textarea id="boxPaste" rows="5" class="w-full bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm text-gray-700 outline-none focus:border-blue-500" placeholder="Paste pesan WA dari pelanggan di sini..."></textarea>
                 
-                <!-- Kolom Nomor WA Pelanggan (Dari chat WA Admin) -->
+                <!-- Kolom Nomor WA Pelanggan -->
                 <div class="mt-3">
                     <label class="text-[11px] text-green-700 font-bold uppercase mb-1 flex items-center justify-between">
                         <span><i class="fab fa-whatsapp text-green-500 mr-1"></i> 2. Nomor WA Pelanggan (Dari Chat)</span>
@@ -239,7 +239,7 @@
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Hapus / Batal (Pengganti confirm() browser) -->
+        <!-- Modal Konfirmasi Hapus / Batal -->
         <div id="modalKonfirmasiAdmin" class="hidden fixed inset-0 bg-gray-900/80 z-[100] flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl w-full max-w-xs p-5 text-center shadow-2xl">
                 <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 text-xl">
@@ -274,7 +274,6 @@
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
 
-        // Link bursa driver untuk fitur Share ke Grup WA
         window.linkDriver = "https://mobil-online.github.io/admin/driver.html";
 
         let globalDataRiwayat = []; 
@@ -283,7 +282,6 @@
         let globalDataOrderan = null;
         let currentDetailDriver = ""; 
 
-        // Fungsi pindah tab: Papan, Laporan, Driver
         window.bukaTab = function(tab) {
             const viewOrderan = document.getElementById('view-orderan');
             const viewLaporan = document.getElementById('view-laporan');
@@ -309,4 +307,7 @@
                 if (tabOrderan) tabOrderan.className = aktifClass;
             } else if (tab === 'laporan') {
                 if (viewLaporan) viewLaporan.classList.remove('hidden');
-                if (tabLaporan) tabLaporan.clas
+                if (tabLaporan) tabLaporan.className = aktifClass;
+            } else if (tab === 'driver') {
+                if (viewDriver) viewDriver.classList.remove('hidden');
+                if (tabDrive
