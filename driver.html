@@ -1025,6 +1025,127 @@
             </div>`;
         }
     });
+    window.tampilkanToast = function(pesan, tipe = 'info') {
+        const toast = document.getElementById('toastDriver');
+        const icon = document.getElementById('toastDriverIcon');
+        const teks = document.getElementById('toastDriverPesan');
+        if (!toast) return;
+        teks.innerText = pesan;
+        if (tipe === 'sukses') {
+            icon.className = 'fas fa-check-circle text-green-400 text-base';
+        } else if (tipe === 'error') {
+            icon.className = 'fas fa-exclamation-triangle text-red-400 text-base';
+        } else {
+            icon.className = 'fas fa-info-circle text-yellow-400 text-base';
+        }
+        toast.classList.remove('hidden');
+        clearTimeout(timeoutToastDriver);
+        timeoutToastDriver = setTimeout(() => {
+            toast.classList.add('hidden');
+        }, 3500);
+    };
+
+    window.bukaKonfirmasiOrder = function(key) {
+        const order = globalOrdersMap[key];
+        if (!order) {
+            window.tampilkanToast("Orderan tidak ditemukan atau sudah diambil.", "error");
+            return;
+        }
+        pendingOrderKey = key;
+
+        const tarifAngka = parseInt(order.tarif) || 0;
+        const potonganAdmin = tarifAngka * 0.10;
+        const bersihDriver = tarifAngka - potonganAdmin;
+        const tipeOrder = order.tipe || "Sekali Jalan";
+        const waktuJemputOrder = order.waktuJemput || "Sekarang (Langsung Jemput)";
+        const isPP = tipeOrder.toLowerCase().includes("pulang pergi") || tipeOrder.toLowerCase().includes("pp");
+        const isTerjadwal = !waktuJemputOrder.toLowerCase().includes("sekarang");
+
+        document.getElementById('konfTipe').innerText = tipeOrder;
+        document.getElementById('konfBadgeJadwal').innerText = isTerjadwal ? "BOOKING" : "SEKARANG";
+        document.getElementById('konfBadgeJadwal').className = isTerjadwal
+            ? "text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-yellow-400 text-gray-900"
+            : "text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-blue-600 text-white";
+
+        document.getElementById('konfWaktuJemput').innerText = waktuJemputOrder;
+        if (order.jadwalPulang) {
+            document.getElementById('konfBoxPulang').classList.remove('hidden');
+            document.getElementById('konfJadwalPulang').innerText = order.jadwalPulang;
+        } else {
+            document.getElementById('konfBoxPulang').classList.add('hidden');
+        }
+
+        document.getElementById('konfPenumpang').innerText = order.penumpang || "-";
+        document.getElementById('konfJarak').innerText = (order.jarak || "-") + " KM";
+        document.getElementById('konfJemput').innerText = order.jemput || "-";
+        document.getElementById('konfTujuan').innerText = order.tujuan || "-";
+
+        if (order.catatan && order.catatan !== '-') {
+            document.getElementById('konfBoxCatatan').classList.remove('hidden');
+            document.getElementById('konfCatatan').innerText = order.catatan;
+        } else {
+            document.getElementById('konfBoxCatatan').classList.add('hidden');
+        }
+
+        document.getElementById('konfTarifTotal').innerText = window.formatRupiah(tarifAngka);
+        document.getElementById('konfBersih').innerText = window.formatRupiah(bersihDriver);
+
+        const cek = document.getElementById('cekPahamOrder');
+        cek.checked = false;
+        window.toggleTombolKonfirmasi();
+
+        document.getElementById('modalKonfirmasiOrder').classList.remove('hidden');
+    };
+
+    window.tutupKonfirmasiOrder = function() {
+        document.getElementById('modalKonfirmasiOrder').classList.add('hidden');
+        pendingOrderKey = null;
+    };
+
+    window.toggleTombolKonfirmasi = function() {
+        const cek = document.getElementById('cekPahamOrder');
+        const btn = document.getElementById('btnKonfirmasiLanjutWA');
+        const box = document.getElementById('boxCentangPaham');
+        if (cek.checked) {
+            btn.disabled = false;
+            btn.className = "w-full bg-green-600 hover:bg-green-700 text-white font-black py-3.5 rounded-xl shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 text-sm";
+            btn.innerHTML = `<i class="fab fa-whatsapp text-lg"></i> SAYA SANGGUP &amp; AMBIL ORDERAN`;
+            box.className = "flex items-start gap-3 p-3.5 rounded-2xl border-2 border-green-400 bg-green-50 cursor-pointer transition-all select-none";
+        } else {
+            btn.disabled = true;
+            btn.className = "w-full bg-gray-300 text-gray-500 font-black py-3.5 rounded-xl cursor-not-allowed transition-all flex items-center justify-center gap-2 text-sm";
+            btn.innerHTML = `<i class="fas fa-lock"></i> CENTANG KOTAK DI ATAS DULU`;
+            box.className = "flex items-start gap-3 p-3.5 rounded-2xl border-2 border-red-300 bg-red-50 cursor-pointer transition-all select-none";
+        }
+    };
+
+    window.eksekusiMinatOrderan = function() {
+        if (!pendingOrderKey || !profilDriver) return;
+        const order = globalOrdersMap[pendingOrderKey];
+        if (!order) {
+            window.tampilkanToast("Orderan sudah tidak tersedia.", "error");
+            window.tutupKonfirmasiOrder();
+            return;
+        }
+
+        const keyOrder = pendingOrderKey;
+        const drvKey = getDriverKey(profilDriver.namaLengkap);
+
+        set(ref(db, `orderan_aktif/${keyOrder}/pelamar/${drvKey}`), {
+            nama: profilDriver.namaLengkap,
+            inisial: profilDriver.inisial,
+            mobil: profilDriver.mobil,
+            plat: profilDriver.plat,
+            waktuMinat: new Date().getTime()
+        }).then(() => {
+            window.tutupKonfirmasiOrder();
+            window.tampilkanToast("Minat terkirim! Menunggu ACC Admin.", "sukses");
+            const pesanWA = `*MINAT ORDERAN - MOBIL ONLINE*\n\nSaya *${profilDriver.inisial}* (${profilDriver.mobil} - ${profilDriver.plat}) siap mengambil orderan:\n📍 Jemput: ${order.jemput}\n🏁 Tujuan: ${order.tujuan}\n💰 Tarif: Rp ${Number(order.tarif).toLocaleString('id-ID')}`;
+            window.open(`https://wa.me/${NOMOR_WA_ADMIN}?text=${encodeURIComponent(pesanWA)}`, '_blank');
+        }).catch((err) => {
+            window.tampilkanToast("Gagal mengirim minat: " + err.message, "error");
+        });
+    };
 
 </script>
 </body>
