@@ -7,7 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
         .app-container { max-width: 480px; margin: 0 auto; background-color: #f8fafc; min-height: 100vh; box-shadow: 0 0 15px rgba(0,0,0,0.1); }
@@ -15,9 +14,7 @@
     </style>
 </head>
 <body>
-
     <div class="app-container pb-10">
-        
         <!-- Header & Navigasi Tab -->
         <div class="bg-gray-900 text-white rounded-b-3xl shadow-lg overflow-hidden sticky top-0 z-50">
             <div class="p-5 text-center">
@@ -43,7 +40,6 @@
                 <div class="absolute top-0 left-0 w-1 h-full bg-blue-500"></div>
                 <label class="text-xs text-gray-500 font-bold uppercase mb-2 block"><i class="fas fa-paste text-blue-500"></i> 1. Paste Pesan Pelanggan</label>
                 <textarea id="boxPaste" rows="5" class="w-full bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm text-gray-700 outline-none focus:border-blue-500" placeholder="Paste pesan WA dari pelanggan di sini..."></textarea>
-                
                 <div class="mt-3">
                     <label class="text-[11px] text-green-700 font-bold uppercase mb-1 flex items-center justify-between">
                         <span><i class="fab fa-whatsapp text-green-500 mr-1"></i> 2. Nomor WA Pelanggan (Dari Chat)</span>
@@ -51,12 +47,10 @@
                     </label>
                     <input type="tel" id="boxNoWaPelanggan" class="w-full bg-green-50/50 border border-green-300 rounded-lg p-2.5 text-sm font-bold text-gray-800 outline-none focus:border-green-500" placeholder="Salin & tempel nomor WA pelanggan di sini...">
                 </div>
-
                 <div id="notifAdmin" class="hidden mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2">
                     <i id="notifAdminIcon" class="fas fa-info-circle"></i>
                     <span id="notifAdminText">-</span>
                 </div>
-
                 <button onclick="prosesTeks()" class="w-full mt-3 bg-blue-600 text-white font-bold py-3 rounded-lg shadow hover:bg-blue-700 active:scale-95 transition">
                     <i class="fas fa-cloud-upload-alt"></i> TEMPEL KE PAPAN PENGUMUMAN
                 </button>
@@ -185,7 +179,6 @@
                         <i class="fas fa-file-download"></i> Unduh Data
                     </button>
                 </div>
-                
                 <div class="bg-white rounded-xl shadow-sm border border-blue-100 p-4 mb-5 relative overflow-hidden">
                     <div class="absolute -right-4 -top-4 opacity-5 text-blue-900"><i class="fas fa-id-card text-8xl"></i></div>
                     <h2 class="font-black text-lg text-gray-800 relative z-10" id="detNamaDriver">-</h2>
@@ -205,7 +198,6 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="flex justify-between items-center mb-3 border-b border-gray-200 pb-2">
                     <h3 class="font-bold text-gray-800 text-sm"><i class="fas fa-route text-blue-500"></i> Riwayat Orderan Supir Ini</h3>
                     <button onclick="unduhCSV('perorangan')" class="bg-blue-100 text-blue-700 px-2 py-1.5 rounded text-[10px] font-bold shadow-sm hover:bg-blue-200 transition"><i class="fas fa-download"></i> Unduh (CSV)</button>
@@ -214,7 +206,7 @@
             </div>
         </div>
 
-        <!-- Modal Konfirmasi Hapus / Batal -->
+        <!-- Modal Konfirmasi -->
         <div id="modalKonfirmasiAdmin" class="hidden fixed inset-0 bg-gray-900/80 z-[100] flex items-center justify-center p-4">
             <div class="bg-white rounded-2xl w-full max-w-xs p-5 text-center shadow-2xl">
                 <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3 text-xl">
@@ -231,9 +223,8 @@
     </div>
 
     <script type="module">
-        // === SAMBUNG BAGIAN 2 DI BAWAH SINI ===
-
-                import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        // === SAMBUNG admin.html BAGIAN 2 DI BAWAH SINI ===
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
         import { getDatabase, ref, push, set, onValue, remove, update } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
 
         const firebaseConfig = {
@@ -248,428 +239,171 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getDatabase(app);
-
         window.linkDriver = "https://mobil-online.github.io/admin/driver.html";
 
-        let globalDataRiwayat = []; 
-        let globalDataDriver = {};  
-        let globalDataAbsensi = {};
-        let globalDataOrderan = null;
-        let currentDetailDriver = ""; 
+        let globalDataRiwayat = [], globalDataDriver = {}, globalDataAbsensi = {}, globalDataOrderan = null, currentDetailDriver = "";
 
         window.bukaTab = function(tab) {
-            const viewOrderan = document.getElementById('view-orderan');
-            const viewLaporan = document.getElementById('view-laporan');
-            const viewDriver = document.getElementById('view-driver');
-
-            const tabOrderan = document.getElementById('tabOrderan');
-            const tabLaporan = document.getElementById('tabLaporan');
-            const tabDriver = document.getElementById('tabDriver');
-
-            const aktifClass = "flex-1 py-2 text-[11px] uppercase tracking-wider font-bold bg-gray-800 text-white border-b-4 border-blue-500 transition-all";
-            const nonAktifClass = "flex-1 py-2 text-[11px] uppercase tracking-wider font-bold bg-gray-900 text-gray-400 border-b-4 border-transparent hover:text-white transition-all";
-
-            if (viewOrderan) viewOrderan.classList.add('hidden');
-            if (viewLaporan) viewLaporan.classList.add('hidden');
-            if (viewDriver) viewDriver.classList.add('hidden');
-
-            if (tabOrderan) tabOrderan.className = nonAktifClass;
-            if (tabLaporan) tabLaporan.className = nonAktifClass;
-            if (tabDriver) tabDriver.className = nonAktifClass;
-
-            if (tab === 'orderan') {
-                if (viewOrderan) viewOrderan.classList.remove('hidden');
-                if (tabOrderan) tabOrderan.className = aktifClass;
-            } else if (tab === 'laporan') {
-                if (viewLaporan) viewLaporan.classList.remove('hidden');
-                if (tabLaporan) tabLaporan.className = aktifClass;
-            } else if (tab === 'driver') {
-                if (viewDriver) viewDriver.classList.remove('hidden');
-                if (tabDriver) tabDriver.className = aktifClass;
-                if (typeof window.kembaliKeListDriver === 'function') window.kembaliKeListDriver();
-            }
+            ['view-orderan','view-laporan','view-driver'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+            const aktif = "flex-1 py-2 text-[11px] uppercase tracking-wider font-bold bg-gray-800 text-white border-b-4 border-blue-500 transition-all";
+            const non = "flex-1 py-2 text-[11px] uppercase tracking-wider font-bold bg-gray-900 text-gray-400 border-b-4 border-transparent hover:text-white transition-all";
+            ['tabOrderan','tabLaporan','tabDriver'].forEach(id => { const el = document.getElementById(id); if (el) el.className = non; });
+            if (tab === 'orderan') { document.getElementById('view-orderan')?.classList.remove('hidden'); document.getElementById('tabOrderan').className = aktif; }
+            else if (tab === 'laporan') { document.getElementById('view-laporan')?.classList.remove('hidden'); document.getElementById('tabLaporan').className = aktif; }
+            else if (tab === 'driver') { document.getElementById('view-driver')?.classList.remove('hidden'); document.getElementById('tabDriver').className = aktif; window.kembaliKeListDriver(); }
             window.scrollTo(0, 0);
         };
 
-        function getTanggalHariIniStr() {
-            const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        function getTglStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+        function getDrvKey(n) { return String(n||"").toLowerCase().replace(/[^a-z0-9]/g,'_'); }
+        function getAbsen(n) {
+            const r = globalDataAbsensi ? globalDataAbsensi[getDrvKey(n)] : null;
+            return (r && r.tanggal === getTglStr() && r.status === 'on') ? { isOn: true, lokasi: r.lokasi || 'Belum diatur', w: r.updateWaktu || 0 } : { isOn: false, lokasi: '-', w: 0 };
         }
+        function esc(t) { return !t ? "" : String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;"); }
 
-        function getDriverKey(namaLengkap) {
-            return String(namaLengkap || "").toLowerCase().replace(/[^a-z0-9]/g, '_');
-        }
-
-        function getStatusAbsenDriver(namaLengkap) {
-            const rec = globalDataAbsensi ? globalDataAbsensi[getDriverKey(namaLengkap)] : null;
-            if (rec && rec.tanggal === getTanggalHariIniStr() && rec.status === 'on') {
-                return { isOn: true, lokasi: rec.lokasi || 'Belum diatur', updateWaktu: rec.updateWaktu || 0 };
-            }
-            return { isOn: false, lokasi: '-', updateWaktu: 0 };
-        }
-
-        function escapeHtml(teks) {
-            if (!teks) return "";
-            return String(teks).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
-        }
-
-        let timerNotifAdmin = null;
-        function tampilkanNotifAdmin(pesan, tipe = 'error') {
-            const box = document.getElementById('notifAdmin');
-            const icon = document.getElementById('notifAdminIcon');
-            const text = document.getElementById('notifAdminText');
-            if (!box) return;
-            text.innerText = pesan;
-            if (tipe === 'sukses') {
-                box.className = "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-green-100 text-green-800 border border-green-300";
-                icon.className = "fas fa-check-circle text-green-600 text-sm";
-            } else {
-                box.className = "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-red-100 text-red-800 border border-red-300";
-                icon.className = "fas fa-exclamation-triangle text-red-600 text-sm";
-            }
-            box.classList.remove('hidden');
-            clearTimeout(timerNotifAdmin);
-            timerNotifAdmin = setTimeout(() => { box.classList.add('hidden'); }, 4500);
+        let tmrNotif;
+        function notif(p, tp='error') {
+            const b = document.getElementById('notifAdmin'), i = document.getElementById('notifAdminIcon'), t = document.getElementById('notifAdminText');
+            if (!b) return;
+            t.innerText = p;
+            b.className = tp==='sukses' ? "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-green-100 text-green-800 border border-green-300" : "mt-3 p-3 rounded-lg text-xs font-bold flex items-center gap-2 bg-red-100 text-red-800 border border-red-300";
+            i.className = tp==='sukses' ? "fas fa-check-circle text-green-600 text-sm" : "fas fa-exclamation-triangle text-red-600 text-sm";
+            b.classList.remove('hidden'); clearTimeout(tmrNotif); tmrNotif = setTimeout(()=>b.classList.add('hidden'), 4500);
         }
 
         window.prosesTeks = function() {
             let teks = document.getElementById('boxPaste').value.trim();
-            let inputNoWA = document.getElementById('boxNoWaPelanggan').value.replace(/[^0-9]/g, '').trim();
-            if (!teks) { tampilkanNotifAdmin("Kotak pesan masih kosong! Silakan paste pesanan dari WA dulu."); return; }
+            let inWa = document.getElementById('boxNoWaPelanggan').value.replace(/[^0-9]/g,'').trim();
+            if (!teks) { notif("Kotak pesan masih kosong!"); return; }
             try {
-                let matchJemput = teks.match(/\*?Jemput:\*?\s*(.*)/i);
-                let matchTujuan = teks.match(/\*?Tujuan:\*?\s*(.*)/i);
-                let matchJarak = teks.match(/\*?Jarak:\*?\s*([0-9.,]+)\s*KM/i);
-                let matchTarif = teks.match(/\*?Tarif:\*?\s*\*?Rp\s*([0-9.,]+)\*?/i);
-                if (!matchJemput || !matchTujuan || !matchTarif) {
-                    tampilkanNotifAdmin("Format tidak terbaca! Pastikan ada baris Jemput, Tujuan, dan Tarif."); return;
-                }
-                let jemput = matchJemput[1].replace(/\*/g, '').trim();
-                let tujuan = matchTujuan[1].replace(/\*/g, '').trim();
-                let jarak = matchJarak ? matchJarak[1].replace(/\*/g, '').trim() : "-";
-                let tarifAngka = matchTarif[1].replace(/\*/g, '').replace(/[.,]/g, '').trim();
-                let matchTipe = teks.match(/\*?Tipe:\*?\s*(.*)/i);
-                let matchWaktuJemput = teks.match(/\*?Waktu Jemput:\*?\s*(.*)/i);
-                let matchJadwalPulang = teks.match(/\*?Jadwal Pulang:\*?\s*(.*)/i);
-                let matchPenumpang = teks.match(/\*?Penumpang:\*?\s*(.*)/i);
-                let matchCatatan = teks.match(/\*?Catatan:\*?\s*([\s\S]*?)(?:\n\s*\n\s*Mohon|\nMohon|$)/i);
-                let deteksiNoHeader = teks.match(/(?:\+?62|0)8[1-9][0-9\-\s]{7,13}/);
-                let noWaPelanggan = inputNoWA || (deteksiNoHeader ? deteksiNoHeader[0].replace(/[^0-9]/g, '') : "");
-
+                let mJ = teks.match(/\*?Jemput:\*?\s*(.*)/i), mT = teks.match(/\*?Tujuan:\*?\s*(.*)/i), mJr = teks.match(/\*?Jarak:\*?\s*([0-9.,]+)\s*KM/i), mTr = teks.match(/\*?Tarif:\*?\s*\*?Rp\s*([0-9.,]+)\*?/i);
+                if (!mJ || !mT || !mTr) { notif("Format tidak terbaca! Pastikan ada Jemput, Tujuan, Tarif."); return; }
+                let mTp = teks.match(/\*?Tipe:\*?\s*(.*)/i), mWJ = teks.match(/\*?Waktu Jemput:\*?\s*(.*)/i), mJP = teks.match(/\*?Jadwal Pulang:\*?\s*(.*)/i), mPn = teks.match(/\*?Penumpang:\*?\s*(.*)/i), mCt = teks.match(/\*?Catatan:\*?\s*([\s\S]*?)(?:\n\s*\n\s*Mohon|\nMohon|$)/i);
+                let detNo = teks.match(/(?:\+?62|0)8[1-9][0-9\-\s]{7,13}/);
                 set(push(ref(db, 'orderan_aktif')), {
-                    tipe: matchTipe ? matchTipe[1].replace(/\*/g, '').trim() : "Sekali Jalan",
-                    jemput, tujuan, jarak, tarif: tarifAngka,
-                    waktuJemput: matchWaktuJemput ? matchWaktuJemput[1].replace(/\*/g, '').trim() : "Sekarang (Langsung Jemput)",
-                    jadwalPulang: matchJadwalPulang ? matchJadwalPulang[1].replace(/\*/g, '').trim() : "",
-                    penumpang: matchPenumpang ? matchPenumpang[1].replace(/\*/g, '').trim() : "-",
-                    noWaPelanggan,
-                    catatan: matchCatatan ? matchCatatan[1].replace(/\*/g, '').trim() : "-",
-                    status: 'menunggu',
-                    waktu: new Date().getTime()
-                }).then(() => {
-                    document.getElementById('boxPaste').value = ""; 
-                    document.getElementById('boxNoWaPelanggan').value = ""; 
-                    tampilkanNotifAdmin("✅ Orderan berhasil ditempel ke papan pengumuman!", "sukses");
-                }).catch((error) => { tampilkanNotifAdmin("Gagal menyimpan ke database: " + error.message); });
-            } catch (error) { tampilkanNotifAdmin("Terjadi kesalahan saat membaca teks pesanan."); }
+                    tipe: mTp ? mTp[1].replace(/\*/g,'').trim() : "Sekali Jalan",
+                    jemput: mJ[1].replace(/\*/g,'').trim(), tujuan: mT[1].replace(/\*/g,'').trim(),
+                    jarak: mJr ? mJr[1].replace(/\*/g,'').trim() : "-", tarif: mTr[1].replace(/\*/g,'').replace(/[.,]/g,'').trim(),
+                    waktuJemput: mWJ ? mWJ[1].replace(/\*/g,'').trim() : "Sekarang (Langsung Jemput)",
+                    jadwalPulang: mJP ? mJP[1].replace(/\*/g,'').trim() : "", penumpang: mPn ? mPn[1].replace(/\*/g,'').trim() : "-",
+                    noWaPelanggan: inWa || (detNo ? detNo[0].replace(/[^0-9]/g,'') : ""),
+                    catatan: mCt ? mCt[1].replace(/\*/g,'').trim() : "-", status: 'menunggu', waktu: Date.now()
+                }).then(() => { document.getElementById('boxPaste').value=""; document.getElementById('boxNoWaPelanggan').value=""; notif("✅ Orderan berhasil ditempel!","sukses"); })
+                  .catch(e => notif("Gagal menyimpan: "+e.message));
+            } catch (e) { notif("Kesalahan membaca teks."); }
         };
 
-        let aksiModalTerpending = null;
-        window.bukaModalAdmin = function(judul, pesan, callback) {
-            document.getElementById('judulModalAdmin').innerText = judul;
-            document.getElementById('pesanModalAdmin').innerText = pesan;
-            aksiModalTerpending = callback;
-            document.getElementById('modalKonfirmasiAdmin').classList.remove('hidden');
-        };
-        window.tutupModalAdmin = function() {
-            document.getElementById('modalKonfirmasiAdmin').classList.add('hidden');
-            aksiModalTerpending = null;
-        };
-        document.getElementById('btnEksekusiModalAdmin').onclick = function() {
-            if (typeof aksiModalTerpending === 'function') aksiModalTerpending();
-            window.tutupModalAdmin();
-        };
+        let aksiModal = null;
+        window.bukaModalAdmin = function(j, p, cb) { document.getElementById('judulModalAdmin').innerText=j; document.getElementById('pesanModalAdmin').innerText=p; aksiModal=cb; document.getElementById('modalKonfirmasiAdmin').classList.remove('hidden'); };
+        window.tutupModalAdmin = function() { document.getElementById('modalKonfirmasiAdmin').classList.add('hidden'); aksiModal=null; };
+        document.getElementById('btnEksekusiModalAdmin').onclick = () => { if (aksiModal) aksiModal(); window.tutupModalAdmin(); };
 
-        window.batalTugaskan = function(idOrder) {
-            bukaModalAdmin("Batalkan Penugasan?", "Orderan akan dikembalikan ke bursa 'Menunggu Driver'.", () => {
-                update(ref(db, 'orderan_aktif/' + idOrder), { status: 'menunggu', pemenang: null, pemenangInisial: null })
-                    .then(() => tampilkanNotifAdmin("Penugasan dibatalkan.", "sukses"));
-            });
-        };
-        window.hapusOrderan = function(idOrder) {
-            bukaModalAdmin("Tarik / Hapus Orderan?", "Orderan ini akan dihapus permanen.", () => {
-                remove(ref(db, 'orderan_aktif/' + idOrder)).then(() => tampilkanNotifAdmin("Orderan berhasil dihapus.", "sukses"));
-            });
-        };
-        window.hapusLaporan = function(idLaporan) {
-            bukaModalAdmin("Hapus Riwayat Laporan?", "Data transaksi ini akan dihapus permanen.", () => {
-                remove(ref(db, 'laporan_selesai/' + idLaporan)).then(() => tampilkanNotifAdmin("Riwayat laporan dihapus.", "sukses"));
-            });
-        };
+        window.batalTugaskan = (id) => bukaModalAdmin("Batalkan Penugasan?","Orderan dikembalikan ke bursa.", ()=>update(ref(db,'orderan_aktif/'+id),{status:'menunggu',pemenang:null,pemenangInisial:null}).then(()=>notif("Penugasan dibatalkan.","sukses")));
+        window.hapusOrderan = (id) => bukaModalAdmin("Tarik / Hapus Orderan?","Orderan akan dihapus permanen.", ()=>remove(ref(db,'orderan_aktif/'+id)).then(()=>notif("Orderan dihapus.","sukses")));
+        window.hapusLaporan = (id) => bukaModalAdmin("Hapus Riwayat?","Data transaksi dihapus permanen.", ()=>remove(ref(db,'laporan_selesai/'+id)).then(()=>notif("Riwayat dihapus.","sukses")));
 
-        window.tugaskanOrderan = function(idOrder) {
-            const selectEl = document.getElementById('selDrv_' + idOrder);
-            if (!selectEl || !selectEl.value) { tampilkanNotifAdmin("Pilih nama driver terlebih dahulu!"); return; }
-            const namaPemenang = selectEl.value;
-            let inisialPemenang = namaPemenang;
-            if (globalDataDriver) {
-                const drvObj = Object.values(globalDataDriver).find(d => d.namaLengkap === namaPemenang);
-                if (drvObj && drvObj.inisial) inisialPemenang = drvObj.inisial;
-            }
-            update(ref(db, 'orderan_aktif/' + idOrder), { status: 'ditugaskan', pemenang: namaPemenang, pemenangInisial: inisialPemenang })
-                .then(() => tampilkanNotifAdmin(`Orderan diberikan ke ${inisialPemenang}!`, "sukses"));
+        window.tugaskanOrderan = function(id) {
+            const sel = document.getElementById('selDrv_'+id);
+            if (!sel || !sel.value) { notif("Pilih driver terlebih dahulu!"); return; }
+            const nm = sel.value, dObj = Object.values(globalDataDriver||{}).find(d=>d.namaLengkap===nm);
+            const ini = (dObj && dObj.inisial) ? dObj.inisial : nm;
+            update(ref(db,'orderan_aktif/'+id),{status:'ditugaskan',pemenang:nm,pemenangInisial:ini}).then(()=>notif(`Diberikan ke ${ini}!`,"sukses"));
         };
 
         window.bagikanKeGrup = function() {
-            if (!globalDataOrderan || Object.values(globalDataOrderan).filter(o => o.status === 'menunggu').length === 0) {
-                tampilkanNotifAdmin("Tidak ada orderan berstatus 'Menunggu Driver' saat ini."); return;
-            }
-            let teksWA = `🚨 *ORDERAN MASUK - MOBIL ONLINE* 🚨\n⚡ *SIAPA CEPAT DIA DAPAT!*\n\n📍 *AREA :* \n\nCek detail & ambil langsung di bursa:\n${window.linkDriver}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(teksWA)}`, '_blank');
+            if (!globalDataOrderan || !Object.values(globalDataOrderan).some(o=>o.status==='menunggu')) { notif("Tidak ada orderan menunggu saat ini."); return; }
+            window.open(`https://wa.me/?text=${encodeURIComponent(`🚨 *ORDERAN MASUK - MOBIL ONLINE* 🚨\n⚡ *SIAPA CEPAT DIA DAPAT!*\n\n📍 *AREA :* \n\nCek detail & ambil langsung di bursa:\n${window.linkDriver}`)}`, '_blank');
         };
 
         window.renderPapanOrderan = function() {
-            const data = globalDataOrderan;
-            const containerMenunggu = document.getElementById('daftarOrderan');
-            const containerJalan = document.getElementById('daftarDitugaskan');
-            if(containerMenunggu) containerMenunggu.innerHTML = ''; 
-            if(containerJalan) containerJalan.innerHTML = '';
-            let adaMenunggu = false, adaJalan = false;
-
-            if (data) {
-                Object.keys(data).reverse().forEach(key => {
-                    let order = data[key];
-                    let isPP = (order.tipe || "").toLowerCase().includes("pulang pergi") || (order.tipe || "").toLowerCase().includes("pp");
-                    let badgeTipe = isPP
-                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200"><i class="fas fa-exchange-alt mr-1"></i>${escapeHtml(order.tipe)}</span>`
-                        : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 border border-blue-200"><i class="fas fa-arrow-right mr-1"></i>${escapeHtml(order.tipe || 'Sekali Jalan')}</span>`;
-                    let infoTambahanHtml = `
-                        <div class="flex flex-wrap gap-1.5 mb-2.5">
-                            ${badgeTipe}
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700"><i class="fas fa-route mr-1 text-gray-500"></i>${escapeHtml(order.jarak || '-')} KM</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700"><i class="fas fa-users mr-1 text-gray-500"></i>${escapeHtml(order.penumpang || '-')}</span>
-                            ${order.noWaPelanggan ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700"><i class="fab fa-whatsapp mr-1"></i>${escapeHtml(order.noWaPelanggan)}</span>` : ''}
-                        </div>
-                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-2.5 mb-2 space-y-1 text-[11px] text-gray-700">
-                            <p><i class="fas fa-clock text-blue-500 w-4"></i> <span class="text-gray-500">Jemput:</span> <span class="font-bold">${escapeHtml(order.waktuJemput || 'Sekarang (Langsung Jemput)')}</span></p>
-                            ${order.jadwalPulang ? `<p><i class="fas fa-undo-alt text-orange-500 w-4"></i> <span class="text-gray-500">Pulang:</span> <span class="font-bold text-orange-700">${escapeHtml(order.jadwalPulang)}</span></p>` : ''}
-                            ${order.catatan && order.catatan !== '-' ? `<p><i class="fas fa-comment-dots text-green-600 w-4"></i> <span class="text-gray-500">Catatan:</span> <span class="font-semibold text-gray-800 whitespace-pre-line">${escapeHtml(order.catatan)}</span></p>` : ''}
-                        </div>`;
-                    
-                    if (order.status === 'menunggu') {
-                        adaMenunggu = true;
-                        let listPelamarHtml = "", optionsDriverHtml = "";
-                        if (order.pelamar) {
-                            const pelamarArr = Object.values(order.pelamar);
-                            let namaPelamarArr = pelamarArr.map(p => {
-                                const infoAbs = getStatusAbsenDriver(p.nama);
-                                return (p.inisial || p.nama) + (infoAbs.isOn ? ` (${infoAbs.lokasi})` : '');
-                            });
-                            listPelamarHtml = `<div class="bg-yellow-100 border border-yellow-300 rounded p-2 mb-2"><p class="text-[10px] font-bold text-yellow-800 uppercase">🙋‍♂️ Driver yang Minat:</p><p class="text-xs text-yellow-900 font-semibold">${namaPelamarArr.join(', ')}</p></div>`;
-                            optionsDriverHtml = `<option value="">-- Pilih Driver yang Minat --</option>`;
-                            const sudahAda = new Set();
-                            pelamarArr.forEach(p => {
-                                if (!p.nama || sudahAda.has(p.nama)) return;
-                                sudahAda.add(p.nama);
-                                const infoAbs = getStatusAbsenDriver(p.nama);
-                                const infoStandby = infoAbs.isOn ? ` — Standby: ${infoAbs.lokasi}` : ' — OFF/Belum Absen';
-                                optionsDriverHtml += `<option value="${p.nama}">${p.inisial ? `${p.inisial} (${p.nama})` : p.nama}${infoStandby}</option>`;
-                            });
-                        } else {
-                            listPelamarHtml = `<p class="text-[10px] text-gray-400 italic mb-2">Belum ada driver yang menekan tombol minat.</p>`;
-                            optionsDriverHtml = `<option value="">-- Menunggu Driver Klik Minat --</option>`;
-                        }
-                        if(containerMenunggu) containerMenunggu.innerHTML += `
-                        <div class="bg-white rounded-lg p-3 shadow-sm border border-gray-200 relative mb-4">
-                            <p class="text-xs font-bold text-gray-800 mb-1">📍 ${escapeHtml(order.jemput)}</p>
-                            <p class="text-xs font-bold text-gray-800 mb-2">🏁 ${escapeHtml(order.tujuan)}</p>
-                            ${infoTambahanHtml}
-                            <div class="flex justify-between items-center border-t border-gray-100 pt-2 mt-1 mb-3">
-                                <span class="text-lg font-black text-red-600">Rp ${Number(order.tarif).toLocaleString('id-ID')}</span>
-                                <button onclick="hapusOrderan('${key}')" class="bg-red-50 text-red-600 px-3 py-1.5 rounded text-[10px] font-bold border border-red-100 hover:bg-red-100 transition"><i class="fas fa-trash"></i> Tarik / Hapus</button>
-                            </div>
-                            <div class="bg-blue-50 p-3 rounded-lg border border-blue-200 shadow-inner">
-                                ${listPelamarHtml}
-                                <div class="flex flex-col gap-2">
-                                    <select id="selDrv_${key}" class="w-full text-xs font-semibold text-gray-700 border border-blue-300 bg-white rounded-lg p-2 outline-none focus:border-blue-500">${optionsDriverHtml}</select>
-                                    <button onclick="tugaskanOrderan('${key}')" class="w-full bg-blue-600 text-white px-3 py-2.5 rounded-lg text-xs font-bold hover:bg-blue-700 shadow-md"><i class="fas fa-check-circle"></i> KONFIRMASI & BERIKAN</button>
-                                </div>
-                            </div>
-                        </div>`;
-                    } else if (order.status === 'ditugaskan') {
-                        adaJalan = true;
-                        if(containerJalan) containerJalan.innerHTML += `
-                        <div class="bg-white rounded-lg p-3 shadow-sm border border-blue-200 relative mb-4">
-                            <p class="text-[10px] font-bold text-blue-600 mb-2 uppercase tracking-wider"><i class="fas fa-car"></i> DIAMBIL OLEH: ${escapeHtml(order.pemenangInisial)}</p>
-                            <p class="text-xs font-semibold text-gray-800 mb-1">📍 ${escapeHtml(order.jemput)}</p>
-                            <p class="text-xs font-semibold text-gray-800 mb-2">🏁 ${escapeHtml(order.tujuan)}</p>
-                            ${infoTambahanHtml}
-                            <div class="flex justify-between items-center border-t border-gray-100 pt-2 mt-1">
-                                <span class="text-sm font-black text-red-600">Rp ${Number(order.tarif).toLocaleString('id-ID')}</span>
-                                <button onclick="batalTugaskan('${key}')" class="bg-red-50 text-red-600 px-2 py-1 rounded text-[9px] font-bold border border-red-100 hover:bg-red-100 transition"><i class="fas fa-times"></i> Batal Penugasan</button>
-                            </div>
-                        </div>`;
-                    }
-                });
-            }
-            if(!adaMenunggu && containerMenunggu) containerMenunggu.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Tidak ada orderan menunggu.</p>';
-            if(!adaJalan && containerJalan) containerJalan.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada orderan berjalan.</p>';
+            const cM = document.getElementById('daftarOrderan'), cJ = document.getElementById('daftarDitugaskan');
+            if(cM) cM.innerHTML=''; if(cJ) cJ.innerHTML='';
+            let adaM=false, adaJ=false;
+            if (globalDataOrderan) Object.keys(globalDataOrderan).reverse().forEach(key => {
+                const o = globalDataOrderan[key], isPP = (o.tipe||"").toLowerCase().includes("pp") || (o.tipe||"").toLowerCase().includes("pulang pergi");
+                const info = `<div class="flex flex-wrap gap-1.5 mb-2.5"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isPP?'bg-orange-100 text-orange-700':'bg-blue-100 text-blue-700'}">${esc(o.tipe||'Sekali Jalan')}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">${esc(o.jarak||'-')} KM</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">${esc(o.penumpang||'-')}</span>${o.noWaPelanggan?`<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-green-100 text-green-700">${esc(o.noWaPelanggan)}</span>`:''}</div><div class="bg-gray-50 border border-gray-200 rounded-lg p-2.5 mb-2 space-y-1 text-[11px] text-gray-700"><p><i class="fas fa-clock text-blue-500 w-4"></i> ${esc(o.waktuJemput||'Sekarang')}</p>${o.jadwalPulang?`<p><i class="fas fa-undo-alt text-orange-500 w-4"></i> ${esc(o.jadwalPulang)}</p>`:''}${o.catatan&&o.catatan!=='-'?`<p><i class="fas fa-comment-dots text-green-600 w-4"></i> ${esc(o.catatan)}</p>`:''}</div>`;
+                if (o.status === 'menunggu') {
+                    adaM=true; let lP='', opt='';
+                    if (o.pelamar) {
+                        const arr = Object.values(o.pelamar), seen = new Set();
+                        lP = `<div class="bg-yellow-100 border border-yellow-300 rounded p-2 mb-2"><p class="text-[10px] font-bold text-yellow-800 uppercase">🙋‍♂️ Driver Minat:</p><p class="text-xs text-yellow-900 font-semibold">${arr.map(p=>(p.inisial||p.nama)+(getAbsen(p.nama).isOn?` (${getAbsen(p.nama).lokasi})`:'')).join(', ')}</p></div>`;
+                        opt = `<option value="">-- Pilih Driver yang Minat --</option>`;
+                        arr.forEach(p => { if(!p.nama||seen.has(p.nama)) return; seen.add(p.nama); const a=getAbsen(p.nama); opt += `<option value="${esc(p.nama)}">${esc(p.inisial?`${p.inisial} (${p.nama})`:p.nama)}${a.isOn?` — Standby: ${esc(a.lokasi)}`:' — OFF'}</option>`; });
+                    } else { lP = `<p class="text-[10px] text-gray-400 italic mb-2">Belum ada driver yang minat.</p>`; opt = `<option value="">-- Menunggu Driver Klik Minat --</option>`; }
+                    if(cM) cM.innerHTML += `<div class="bg-white rounded-lg p-3 shadow-sm border border-gray-200 mb-4"><p class="text-xs font-bold text-gray-800 mb-1">📍 ${esc(o.jemput)}</p><p class="text-xs font-bold text-gray-800 mb-2">🏁 ${esc(o.tujuan)}</p>${info}<div class="flex justify-between items-center border-t pt-2 mb-3"><span class="text-lg font-black text-red-600">Rp ${Number(o.tarif).toLocaleString('id-ID')}</span><button onclick="hapusOrderan('${key}')" class="bg-red-50 text-red-600 px-3 py-1.5 rounded text-[10px] font-bold border border-red-100">Hapus</button></div><div class="bg-blue-50 p-3 rounded-lg border border-blue-200">${lP}<div class="flex flex-col gap-2"><select id="selDrv_${key}" class="w-full text-xs font-semibold border border-blue-300 bg-white rounded-lg p-2">${opt}</select><button onclick="tugaskanOrderan('${key}')" class="w-full bg-blue-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">KONFIRMASI &amp; BERIKAN</button></div></div></div>`;
+                } else if (o.status === 'ditugaskan') {
+                    adaJ=true;
+                    if(cJ) cJ.innerHTML += `<div class="bg-white rounded-lg p-3 shadow-sm border border-blue-200 mb-4"><p class="text-[10px] font-bold text-blue-600 mb-2 uppercase">DIAMBIL OLEH: ${esc(o.pemenangInisial)}</p><p class="text-xs font-semibold mb-1">📍 ${esc(o.jemput)}</p><p class="text-xs font-semibold mb-2">🏁 ${esc(o.tujuan)}</p>${info}<div class="flex justify-between items-center border-t pt-2"><span class="text-sm font-black text-red-600">Rp ${Number(o.tarif).toLocaleString('id-ID')}</span><button onclick="batalTugaskan('${key}')" class="bg-red-50 text-red-600 px-2 py-1 rounded text-[9px] font-bold">Batal Penugasan</button></div></div>`;
+                }
+            });
+            if(!adaM && cM) cM.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Tidak ada orderan menunggu.</p>';
+            if(!adaJ && cJ) cJ.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada orderan berjalan.</p>';
         };
 
-        onValue(ref(db, 'orderan_aktif'), (s) => { globalDataOrderan = s.val(); window.renderPapanOrderan(); });
-        onValue(ref(db, 'absensi_driver'), (s) => { globalDataAbsensi = s.val() || {}; window.renderPapanOrderan(); window.renderDaftarDriver(); });
-        onValue(ref(db, 'daftar_driver'), (s) => { globalDataDriver = s.val() || {}; window.renderPapanOrderan(); window.renderDaftarDriver(); });
+        window.accDriverBaru = (id, n) => update(ref(db,'daftar_driver/'+id),{status:'aktif'}).then(()=>notif(`✅ Akun ${n} di-ACC!`,"sukses"));
+        window.tolakDriverBaru = (id, n) => bukaModalAdmin("Tolak Pendaftaran?",`Hapus pendaftaran ${n}?`, ()=>remove(ref(db,'daftar_driver/'+id)).then(()=>notif(`Pendaftaran ${n} ditolak.`,"sukses")));
 
         window.renderDaftarDriver = function() {
-            const container = document.getElementById('daftarSemuaDriver');
-            if (!container) return;
-            container.innerHTML = '';
-            if (globalDataDriver && Object.keys(globalDataDriver).length > 0) {
-                let arr = Object.keys(globalDataDriver).map(k => {
-                    const drv = globalDataDriver[k];
-                    const abs = getStatusAbsenDriver(drv.namaLengkap);
-                    return { id: k, ...drv, isOn: abs.isOn, lokasiStandby: abs.lokasi, updateAbsen: abs.updateWaktu };
-                }).sort((a, b) => (a.isOn !== b.isOn) ? (a.isOn ? -1 : 1) : (b.updateAbsen || b.waktuDaftar || 0) - (a.updateAbsen || a.waktuDaftar || 0));
-
-                arr.forEach(drv => {
-                    let badge = drv.isOn
-                        ? `<span class="inline-flex items-center gap-1 text-[10px] font-black text-green-700 bg-green-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span> ON • ${escapeHtml(drv.lokasiStandby)}</span>`
-                        : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-gray-400"></span> OFF / Belum Absen</span>`;
-                    container.innerHTML += `
-                    <div onclick="lihatDetailDriver('${(drv.namaLengkap||'').replace(/'/g,"\\'")}', '${(drv.mobil||'').replace(/'/g,"\\'")}', '${(drv.plat||'').replace(/'/g,"\\'")}', '${(drv.inisial||'').replace(/'/g,"\\'")}')" class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center gap-3 cursor-pointer hover:bg-blue-50 border-l-4 ${drv.isOn?'border-l-green-500':'border-l-gray-300 opacity-80'} transition">
-                        <div class="w-10 h-10 rounded-full ${drv.isOn?'bg-green-100 text-green-700':'bg-gray-100 text-gray-500'} flex items-center justify-center font-black shadow-inner shrink-0">${(drv.inisial||drv.namaLengkap||'DR').substring(0,2).toUpperCase()}</div>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-bold text-sm text-gray-800 truncate">${drv.namaLengkap||'Tanpa Nama'} ${drv.inisial?`<span class="text-blue-600 font-black">(${drv.inisial})</span>`:''}</p>
-                            <p class="text-[10px] text-gray-500 mt-0.5 truncate">🚗 ${drv.mobil} • <span class="font-bold uppercase">${drv.plat}</span></p>
-                            <div class="mt-1.5">${badge}</div>
-                        </div>
-                        <i class="fas fa-chevron-right text-gray-300 text-xs ml-1"></i>
-                    </div>`;
-                });
-            } else container.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada driver yang mendaftar.</p>';
+            const c = document.getElementById('daftarSemuaDriver'); if(!c) return; c.innerHTML='';
+            const keys = Object.keys(globalDataDriver||{});
+            if (!keys.length) { c.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada driver mendaftar.</p>'; return; }
+            let pend=[], act=[];
+            keys.forEach(k => { const d=globalDataDriver[k]; if(d.status==='pending') pend.push({id:k,...d}); else { const a=getAbsen(d.namaLengkap); act.push({id:k,...d,isOn:a.isOn,lok:a.lokasi,w:a.w}); } });
+            if (pend.length) {
+                let h = `<div class="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-3 mb-4 space-y-2"><p class="text-[11px] font-black text-yellow-800 uppercase"><i class="fas fa-user-clock mr-1"></i> Menunggu Verifikasi (${pend.length})</p>`;
+                pend.forEach(d => { const na=(d.namaLengkap||'Driver').replace(/'/g,"\\'"); h+=`<div class="bg-white border border-yellow-200 rounded-lg p-3 shadow-sm"><p class="font-bold text-sm text-gray-800">${esc(d.namaLengkap)} <span class="text-blue-600">(${esc(d.inisial)})</span></p><p class="text-[10px] text-gray-500">🚗 ${esc(d.mobil)} • ${esc(d.plat)}</p><div class="grid grid-cols-2 gap-2 mt-2"><button onclick="accDriverBaru('${d.id}','${na}')" class="bg-green-600 text-white text-[11px] font-bold py-2 rounded-lg">✅ ACC</button><button onclick="tolakDriverBaru('${d.id}','${na}')" class="bg-red-50 text-red-600 border border-red-200 text-[11px] font-bold py-2 rounded-lg">❌ TOLAK</button></div></div>`; });
+                c.innerHTML += h + `</div>`;
+            }
+            act.sort((a,b)=>(a.isOn!==b.isOn)?(a.isOn?-1:1):(b.w||b.waktuDaftar||0)-(a.w||a.waktuDaftar||0));
+            act.forEach(d => {
+                const bg = d.isOn ? `<span class="inline-flex items-center gap-1 text-[10px] font-black text-green-700 bg-green-100 px-2 py-0.5 rounded-full">● ON • ${esc(d.lok)}</span>` : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">● OFF / Belum Absen</span>`;
+                c.innerHTML += `<div onclick="lihatDetailDriver('${(d.namaLengkap||'').replace(/'/g,"\\'")}','${(d.mobil||'').replace(/'/g,"\\'")}','${(d.plat||'').replace(/'/g,"\\'")}','${(d.inisial||'').replace(/'/g,"\\'")}')" class="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center gap-3 cursor-pointer border-l-4 ${d.isOn?'border-l-green-500':'border-l-gray-300 opacity-80'}"><div class="w-10 h-10 rounded-full ${d.isOn?'bg-green-100 text-green-700':'bg-gray-100 text-gray-500'} flex items-center justify-center font-black shrink-0">${(d.inisial||d.namaLengkap||'DR').substring(0,2).toUpperCase()}</div><div class="flex-1 min-w-0"><p class="font-bold text-sm text-gray-800 truncate">${esc(d.namaLengkap)} ${d.inisial?`<span class="text-blue-600">(${esc(d.inisial)})</span>`:''}</p><p class="text-[10px] text-gray-500 truncate">🚗 ${esc(d.mobil)} • ${esc(d.plat)}</p><div class="mt-1">${bg}</div></div><i class="fas fa-chevron-right text-gray-300 text-xs"></i></div>`;
+            });
         };
 
-        onValue(ref(db, 'laporan_selesai'), (snapshot) => {
-            const data = snapshot.val(), now = new Date();
-            const namaBulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+        onValue(ref(db,'orderan_aktif'), s => { globalDataOrderan=s.val(); window.renderPapanOrderan(); });
+        onValue(ref(db,'absensi_driver'), s => { globalDataAbsensi=s.val()||{}; window.renderPapanOrderan(); window.renderDaftarDriver(); });
+        onValue(ref(db,'daftar_driver'), s => { globalDataDriver=s.val()||{}; window.renderPapanOrderan(); window.renderDaftarDriver(); });
+
+        onValue(ref(db,'laporan_selesai'), s => {
+            const data=s.val(), now=new Date(), bln=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
             document.getElementById('tglHariIni').innerText = now.toLocaleDateString('id-ID');
-            document.getElementById('tglBulanIni').innerText = `${namaBulan[now.getMonth()]} ${now.getFullYear()}`;
+            document.getElementById('tglBulanIni').innerText = `${bln[now.getMonth()]} ${now.getFullYear()}`;
             document.getElementById('tglTahunIni').innerText = now.getFullYear();
-
-            let oH=0, lH=0, oB=0, lB=0, oT=0, lT=0, stats={};
-            globalDataRiwayat = [];
-            const listK = document.getElementById('kinerjaDriver'), listR = document.getElementById('riwayatLaporan');
-            if (listK) listK.innerHTML = ''; if (listR) listR.innerHTML = '';
-
-            if (data) {
-                Object.keys(data).forEach(k => globalDataRiwayat.push({ id: k, ...data[k] }));
-                globalDataRiwayat.sort((a,b) => (b.waktu||0) - (a.waktu||0));
-                globalDataRiwayat.forEach(trx => {
-                    const d = new Date(trx.waktu), t = parseInt(trx.tarif)||0, p = parseInt(trx.potongan)||0, b = (trx.status==='batal');
-                    if (!b) {
-                        if (d.toDateString()===now.toDateString()) { oH+=t; lH+=p; }
-                        if (d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear()) {
-                            oB+=t; lB+=p;
-                            const nd = trx.driverNama||trx.driverInisial||"Anonim";
-                            if (!stats[nd]) stats[nd] = { totalTrip:0, setoranAdmin:0 };
-                            stats[nd].totalTrip++; stats[nd].setoranAdmin+=p;
-                        }
-                        if (d.getFullYear()===now.getFullYear()) { oT+=t; lT+=p; }
-                    }
-                    if (listR) listR.innerHTML += `<div class="${b?'bg-red-50 border-red-200':'bg-white border-gray-200'} border rounded-lg p-3 shadow-sm"><div class="flex justify-between items-start gap-2 mb-1.5"><div class="flex-1 min-w-0"><p class="text-[10px] text-gray-500">${d.toLocaleDateString('id-ID')} ${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})} • <strong>${escapeHtml(trx.driverInisial||trx.driverNama||'-')}</strong></p><p class="text-xs font-semibold text-gray-800 truncate">${escapeHtml(trx.jemput)} ➔ ${escapeHtml(trx.tujuan)}</p></div><div class="flex flex-col items-end gap-1">${b?'<span class="text-[9px] bg-red-100 text-red-600 px-2 py-0.5 rounded font-bold">BATAL</span>':'<span class="text-[9px] bg-green-100 text-green-600 px-2 py-0.5 rounded font-bold">SUKSES</span>'}<button onclick="hapusLaporan('${trx.id}')" class="text-[9px] text-red-400 hover:text-red-600 font-bold"><i class="fas fa-trash"></i> Hapus</button></div></div><div class="flex justify-between items-center border-t border-gray-100 border-dashed pt-1.5"><span class="text-[10px] text-gray-500 font-bold">Tarif: Rp ${t.toLocaleString('id-ID')}</span><span class="text-[11px] font-black ${b?'text-gray-400 line-through':'text-green-600'}">Admin: Rp ${p.toLocaleString('id-ID')}</span></div></div>`;
+            let oH=0,lH=0,oB=0,lB=0,oT=0,lT=0,st={}; globalDataRiwayat=[];
+            const lK=document.getElementById('kinerjaDriver'), lR=document.getElementById('riwayatLaporan'); if(lK)lK.innerHTML=''; if(lR)lR.innerHTML='';
+            if(data){
+                Object.keys(data).forEach(k=>globalDataRiwayat.push({id:k,...data[k]})); globalDataRiwayat.sort((a,b)=>(b.waktu||0)-(a.waktu||0));
+                globalDataRiwayat.forEach(x=>{
+                    const d=new Date(x.waktu),t=parseInt(x.tarif)||0,p=parseInt(x.potongan)||0,b=(x.status==='batal');
+                    if(!b){ if(d.toDateString()===now.toDateString()){oH+=t;lH+=p;} if(d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()){oB+=t;lB+=p;const n=x.driverNama||x.driverInisial||"Anonim";if(!st[n])st[n]={t:0,p:0};st[n].t++;st[n].p+=p;} if(d.getFullYear()===now.getFullYear()){oT+=t;lT+=p;} }
+                    if(lR) lR.innerHTML+=`<div class="${b?'bg-red-50 border-red-200':'bg-white border-gray-200'} border rounded-lg p-3 shadow-sm"><div class="flex justify-between items-start mb-1"><div class="flex-1 min-w-0"><p class="text-[10px] text-gray-500">${d.toLocaleDateString('id-ID')} • <strong>${esc(x.driverInisial||x.driverNama)}</strong></p><p class="text-xs font-semibold truncate">${esc(x.jemput)} ➔ ${esc(x.tujuan)}</p></div><button onclick="hapusLaporan('${x.id}')" class="text-[9px] text-red-500 font-bold">Hapus</button></div><div class="flex justify-between text-[10px] border-t pt-1"><span>Tarif: Rp ${t.toLocaleString('id-ID')}</span><span class="font-black ${b?'text-gray-400 line-through':'text-green-600'}">Admin: Rp ${p.toLocaleString('id-ID')}</span></div></div>`;
                 });
-                let sorted = Object.keys(stats).sort((a,b)=>stats[b].totalTrip-stats[a].totalTrip);
-                sorted.forEach((n, i) => {
-                    let m = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
-                    if (listK) listK.innerHTML += `<div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex justify-between items-center"><div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-blue-500 text-white flex items-center justify-center font-bold text-xs">${n.substring(0,2).toUpperCase()}</div><div><p class="font-bold text-gray-800 text-sm">${escapeHtml(n)} ${m}</p><p class="text-[10px] text-gray-500">${stats[n].totalTrip} Trip Sukses</p></div></div><div class="text-right"><p class="text-[9px] text-gray-500">Setoran Admin</p><p class="font-black text-blue-600 text-sm">Rp ${stats[n].setoranAdmin.toLocaleString('id-ID')}</p></div></div>`;
-                });
-                if (!sorted.length && listK) listK.innerHTML = '<p class="text-xs text-gray-400 italic">Belum ada orderan sukses bulan ini.</p>';
-            } else {
-                if (listR) listR.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada riwayat transaksi.</p>';
-                if (listK) listK.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada data driver.</p>';
+                Object.keys(st).sort((a,b)=>st[b].t-st[a].t).forEach((n,i)=>{ if(lK) lK.innerHTML+=`<div class="bg-blue-50 border border-blue-100 rounded-lg p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(n)} ${i===0?'🥇':i===1?'🥈':i===2?'🥉':''}</p><p class="text-[10px] text-gray-500">${st[n].t} Trip</p></div><p class="font-black text-blue-600 text-sm">Rp ${st[n].p.toLocaleString('id-ID')}</p></div>`; });
             }
-            document.getElementById('omzetHarian').innerText = "Rp " + oH.toLocaleString('id-ID');
-            document.getElementById('labaHarian').innerText = "Rp " + lH.toLocaleString('id-ID');
-            document.getElementById('omzetBulanan').innerText = "Rp " + oB.toLocaleString('id-ID');
-            document.getElementById('labaBulanan').innerText = "Rp " + lB.toLocaleString('id-ID');
-            document.getElementById('omzetTahunan').innerText = "Rp " + oT.toLocaleString('id-ID');
-            document.getElementById('labaTahunan').innerText = "Rp " + lT.toLocaleString('id-ID');
+            document.getElementById('omzetHarian').innerText="Rp "+oH.toLocaleString('id-ID'); document.getElementById('labaHarian').innerText="Rp "+lH.toLocaleString('id-ID');
+            document.getElementById('omzetBulanan').innerText="Rp "+oB.toLocaleString('id-ID'); document.getElementById('labaBulanan').innerText="Rp "+lB.toLocaleString('id-ID');
+            document.getElementById('omzetTahunan').innerText="Rp "+oT.toLocaleString('id-ID'); document.getElementById('labaTahunan').innerText="Rp "+lT.toLocaleString('id-ID');
         });
 
-        window.lihatDetailDriver = function(nama, mobil, plat, inisial) {
-            document.getElementById('driverListContainer').classList.add('hidden');
-            document.getElementById('driverDetailContainer').classList.remove('hidden');
-            window.scrollTo(0,0);
-            currentDetailDriver = nama;
-            document.getElementById('detNamaDriver').innerHTML = nama + (inisial?` <span class="text-blue-600 font-black">(${inisial})</span>`:'');
-            document.getElementById('detMobilDriver').innerText = `🚗 ${mobil} | 🪪 ${plat}`;
-            let r = globalDataRiwayat.filter(trx => trx.driverNama===nama), t=0, s=0;
-            const list = document.getElementById('detRiwayatDriver'); list.innerHTML = '';
-            r.forEach(trx => {
-                if (trx.status!=='batal') { t++; s+=(parseInt(trx.potongan)||0); }
-                let d = new Date(trx.waktu), b = trx.status==='batal';
-                list.innerHTML += `<div class="${b?'bg-red-50 border-red-200':'bg-white border-gray-200'} border rounded-lg p-3 shadow-sm"><div class="flex justify-between items-start mb-2"><div class="flex-1 pr-2"><p class="text-[10px] text-gray-500">${d.toLocaleDateString('id-ID')} ${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</p><p class="text-xs font-semibold text-gray-800 line-clamp-1">${trx.jemput} ➔ ${trx.tujuan}</p></div>${b?'<span class="text-[9px] bg-red-100 text-red-600 px-2 py-1 rounded font-bold">BATAL</span>':'<span class="text-[9px] bg-green-100 text-green-600 px-2 py-1 rounded font-bold">SUKSES</span>'}</div><div class="flex justify-between items-center border-t border-gray-100 border-dashed pt-2"><p class="text-[10px] text-gray-500 font-bold">Tarif: Rp ${Number(trx.tarif).toLocaleString('id-ID')}</p><p class="text-[11px] font-black ${b?'text-gray-400 line-through':'text-green-600'}">Setoran: Rp ${Number(trx.potongan).toLocaleString('id-ID')}</p></div></div>`;
-            });
-            if (!r.length) list.innerHTML = '<p class="text-xs text-gray-400 text-center italic py-4">Belum ada riwayat orderan untuk supir ini.</p>';
-            document.getElementById('detTotalTrip').innerText = t;
-            document.getElementById('detTotalSetoran').innerText = "Rp " + s.toLocaleString('id-ID');
+                window.lihatDetailDriver = (n,m,p,i) => {
+            document.getElementById('driverListContainer').classList.add('hidden'); document.getElementById('driverDetailContainer').classList.remove('hidden'); currentDetailDriver=n;
+            document.getElementById('detNamaDriver').innerHTML=esc(n)+(i?` <span class="text-blue-600">(${esc(i)})</span>`:''); document.getElementById('detMobilDriver').innerText=`🚗 ${m} | 🪪 ${p}`;
+            let r=globalDataRiwayat.filter(x=>x.driverNama===n), t=0, st=0, l=document.getElementById('detRiwayatDriver'); l.innerHTML='';
+            r.forEach(x=>{ if(x.status!=='batal'){t++;st+=parseInt(x.potongan)||0;} l.innerHTML+=`<div class="bg-white border rounded-lg p-3 shadow-sm text-xs"><p class="font-semibold">${esc(x.jemput)} ➔ ${esc(x.tujuan)}</p><p class="text-green-600 font-bold">Setoran: Rp ${Number(x.potongan).toLocaleString('id-ID')}</p></div>`; });
+            document.getElementById('detTotalTrip').innerText=t; document.getElementById('detTotalSetoran').innerText="Rp "+st.toLocaleString('id-ID');
         };
-
-        window.kembaliKeListDriver = function() {
-            document.getElementById('driverListContainer').classList.remove('hidden');
-            document.getElementById('driverDetailContainer').classList.add('hidden');
-        };
-
-        window.eksportFileCSV = function(filename, csvData) {
-            let link = document.createElement("a");
-            link.href = URL.createObjectURL(new Blob([csvData], { type: 'text/csv;charset=utf-8;' }));
-            link.download = filename; link.click();
-        };
-
-        window.unduhCSV = function(jenis) {
-            const now = new Date(); let csv = "";
-            if (jenis==='harian') {
-                csv = "Tanggal,Jam,Driver,Jemput,Tujuan,Tarif,Setoran Admin\n";
-                globalDataRiwayat.filter(x=>new Date(x.waktu).toDateString()===now.toDateString()&&x.status!=='batal').forEach(x=>{let d=new Date(x.waktu); csv+=`"${d.toLocaleDateString('id-ID')}","${d.toLocaleTimeString('id-ID')}","${x.driverNama}","${x.jemput}","${x.tujuan}","${x.tarif}","${x.potongan}"\n`;});
-                window.eksportFileCSV("Rekap_Data_Harian.csv", csv);
-            } else if (jenis==='bulanan') {
-                csv = "Tanggal,Driver,Jemput,Tujuan,Tarif,Setoran Admin\n";
-                globalDataRiwayat.filter(x=>new Date(x.waktu).getMonth()===now.getMonth()&&new Date(x.waktu).getFullYear()===now.getFullYear()&&x.status!=='batal').forEach(x=>{let d=new Date(x.waktu); csv+=`"${d.toLocaleDateString('id-ID')}","${x.driverNama}","${x.jemput}","${x.tujuan}","${x.tarif}","${x.potongan}"\n`;});
-                window.eksportFileCSV("Rekap_Data_Bulanan.csv", csv);
-            } else if (jenis==='tahunan') {
-                csv = "Tanggal,Driver,Tarif,Setoran Admin\n";
-                globalDataRiwayat.filter(x=>new Date(x.waktu).getFullYear()===now.getFullYear()&&x.status!=='batal').forEach(x=>{let d=new Date(x.waktu); csv+=`"${d.toLocaleDateString('id-ID')}","${x.driverNama}","${x.tarif}","${x.potongan}"\n`;});
-                window.eksportFileCSV("Rekap_Data_Tahunan.csv", csv);
-            } else if (jenis==='klasemen') {
-                let s={}; globalDataRiwayat.filter(x=>new Date(x.waktu).getMonth()===now.getMonth()&&x.status!=='batal').forEach(x=>{let n=x.driverNama||"Anonim"; if(!s[n])s[n]={t:0,p:0}; s[n].t++; s[n].p+=parseInt(x.potongan);});
-                csv = "Nama Driver,Total Trip,Total Setoran Admin\n";
-                Object.keys(s).sort((a,b)=>s[b].t-s[a].t).forEach(n=>{csv+=`"${n}","${s[n].t}","${s[n].p}"\n`;});
-                window.eksportFileCSV("Klasemen_Driver_Bulan_Ini.csv", csv);
-            } else if (jenis==='perorangan') window.unduhRiwayatDriver();
-        };
-
-        window.unduhSemuaDriver = function() {
-            let csv = "Nama Lengkap,Inisial,Mobil,Plat,Tanggal Daftar\n";
-            Object.values(globalDataDriver).forEach(d=>{csv+=`"${d.namaLengkap}","${d.inisial}","${d.mobil}","${d.plat}","${d.waktuDaftar?new Date(d.waktuDaftar).toLocaleDateString('id-ID'):'-'}"\n`;});
-            window.eksportFileCSV("Data_Semua_Mitra_Driver.csv", csv);
-        };
-
-        window.unduhRiwayatDriver = function() {
-            if (!currentDetailDriver) return;
-            let csv = "Tanggal,Jam,Jemput,Tujuan,Tarif,Setoran Admin,Status\n";
-            globalDataRiwayat.filter(x=>x.driverNama===currentDetailDriver).forEach(x=>{let d=new Date(x.waktu); csv+=`"${d.toLocaleDateString('id-ID')}","${d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}","${x.jemput}","${x.tujuan}","${x.tarif}","${x.potongan}","${x.status==='batal'?'Batal':'Sukses'}"\n`;});
-            window.eksportFileCSV(`Riwayat_Orderan_${currentDetailDriver.replace(/\s+/g,'_')}.csv`, csv);
-        };
-
-        window.bagikanKlasemenWA = function() {
-            const now = new Date(); let s={}, tot=0;
-            globalDataRiwayat.filter(x=>new Date(x.waktu).getMonth()===now.getMonth()&&new Date(x.waktu).getFullYear()===now.getFullYear()&&x.status!=='batal').forEach(x=>{let n=x.driverInisial||x.driverNama||"Anonim"; if(!s[n])s[n]={t:0,o:0}; s[n].t++; s[n].o+=parseInt(x.tarif); tot++;});
-            let sorted = Object.keys(s).sort((a,b)=>s[b].t-s[a].t);
-            if (!sorted.length) { tampilkanNotifAdmin("Belum ada data orderan sukses bulan ini untuk dibagikan!"); return; }
-            let teks = `🏆 *KLASEMEN PENDAPATAN DRIVER - BULAN INI* 🏆\n🚗 *Mobil Online Sidrap - Pinrang - Parepare*\n\n`;
-            sorted.forEach((n,i)=>{teks+=`${i===0?'🥇':i===1?'🥈':i===2?'🥉':'🏅'} *${n}*\n└ ${s[n].t} Trip Sukses 🔥 | Total Orderan: Rp ${s[n].o.toLocaleString('id-ID')}\n\n`;});
-            teks += `📊 *Total Keseluruhan Orderan Grup: ${tot} Trip*\n\nLuar biasa pencapaian bulan ini! Mari gaspol cari orderan hari ini, utamakan keselamatan! 🚀🔥`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank');
+        window.kembaliKeListDriver = () => { document.getElementById('driverListContainer').classList.remove('hidden'); document.getElementById('driverDetailContainer').classList.add('hidden'); };
+        window.eksportFileCSV = (f,c) => { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'})); a.download=f; a.click(); };
+        window.unduhCSV = (j) => { let c="Tanggal,Driver,Tarif,Setoran\n"; globalDataRiwayat.filter(x=>x.status!=='batal').forEach(x=>{c+=`"${new Date(x.waktu).toLocaleDateString('id-ID')}","${x.driverNama}","${x.tarif}","${x.potongan}"\n`;}); window.eksportFileCSV(`Rekap_${j}.csv`,c); };
+        window.unduhSemuaDriver = () => { let c="Nama,Inisial,Mobil,Plat,Status\n"; Object.values(globalDataDriver).forEach(d=>{c+=`"${d.namaLengkap}","${d.inisial}","${d.mobil}","${d.plat}","${d.status||'aktif'}"\n`;}); window.eksportFileCSV("Data_Driver.csv",c); };
+        window.unduhRiwayatDriver = () => window.unduhCSV(currentDetailDriver);
+        window.bagikanKlasemenWA = () => {
+            let s={}, tot=0; globalDataRiwayat.filter(x=>x.status!=='batal').forEach(x=>{const n=x.driverInisial||x.driverNama||"Anonim";if(!s[n])s[n]={t:0,o:0};s[n].t++;s[n].o+=parseInt(x.tarif);tot++;});
+            const sr=Object.keys(s).sort((a,b)=>s[b].t-s[a].t); if(!sr.length){notif("Belum ada orderan sukses!");return;}
+            let t=`🏆 *KLASEMEN DRIVER* 🏆\n\n`; sr.forEach((n,i)=>{t+=`${i===0?'🥇':i===1?'🥈':i===2?'🥉':'🏅'} *${n}* — ${s[n].t} Trip\n`;});
+            window.open(`https://wa.me/?text=${encodeURIComponent(t)}`,'_blank');
         };
     </script>
 </body>
